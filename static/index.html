@@ -7,6 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SmallPhone">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.json">
 <title>SmallPhone · Inventario</title>
 <style>
   /* ---------- Colores (cambia aquí y cambia en toda la página) ---------- */
@@ -25,6 +29,8 @@
     --warn-soft: #FBEBC8;
     --danger: #A12A20;
     --danger-soft: #F9DEDA;
+    --ok: #2E7D4F;          /* verde de "paz y salvo" */
+    --ok-soft: #DDF0E3;     /* fondo suave del verde */
   }
  
   * { box-sizing: border-box; }
@@ -57,11 +63,12 @@
  
   .tabs {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-    display: grid; grid-template-columns: repeat(3, 1fr);
+    display: grid; grid-template-columns: repeat(4, 1fr);
     background: var(--card); border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .tabs button {
+    position: relative;
     background: none; border: 0; color: var(--muted);
     padding: 10px 4px 8px; font: inherit; font-size: .8rem; font-weight: 600;
     display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -69,12 +76,21 @@
   }
   .tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .tabs button[aria-current="page"] { color: var(--accent-text); }
+  /* Globito rojo con el número de clientes que deben */
+  .punto {
+    position: absolute; top: 6px; left: calc(50% + 6px);
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    display: grid; place-items: center;
+    background: var(--accent); color: var(--on-accent); font-size: .7rem; font-weight: 700; line-height: 1;
+  }
  
   /* ---------- Elementos comunes ---------- */
   .muted { color: var(--muted); }
+  .rojo { color: var(--danger); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
   .stack { display: grid; gap: 12px; }
   h2 { font-size: 1.05rem; margin: 22px 0 10px; }
+  .sub-titulo { font-size: .95rem; margin: 4px 0 0; }
  
   label { display: grid; gap: 6px; font-weight: 600; font-size: .92rem; }
   input, select {
@@ -100,6 +116,7 @@
   .badge { font-size: .85rem; font-weight: 650; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); white-space: nowrap; }
   .badge.low { background: var(--warn-soft); color: var(--warn-text); }
   .badge.out { background: var(--danger-soft); color: var(--danger); }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
  
   /* Foto del producto (imagen real o recuadro vacío con un ícono) */
   .foto {
@@ -111,6 +128,72 @@
  
   /* ---------- Inventario ---------- */
   .toolbar { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-bottom: 14px; }
+  .toolbar #buscar { grid-column: 1 / -1; }
+  /* Botón de la mano: solo la imagen, sin borde ni fondo */
+  .btn-mano {
+    display: grid; place-items: center; width: 48px; min-height: 48px; padding: 0;
+    background: transparent; border: 0; cursor: pointer; font-size: 1.5rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-mano svg { width: 100%; height: 100%; display: block; }
+  .chip[data-periodo] { padding: 0 11px; }
+  /* Menú de categorías debajo de la mano */
+  .cat-menu { position: relative; }
+  .btn-mano svg { width: 100%; height: 100%; display: block; }
+  .cat-pop { display: none; position: absolute; top: 100%; right: 0; z-index: 8; padding-top: 6px; }
+  .cat-card {
+    width: min(260px, 78vw); max-height: 60vh; overflow-y: auto; padding: 8px;
+    background: #FFFFFF; border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(58, 31, 27, .18);
+  }
+  .cat-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+    padding: 12px 14px; border: 0; border-radius: 10px; background: none; cursor: pointer;
+    font: inherit; font-size: .95rem; color: var(--muted); text-align: left;
+  }
+  .cat-item:hover { background: var(--paper); color: var(--ink); }
+  .cat-item.activa { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; }
+  .cat-item + .cat-item { margin-top: 2px; }
+  .selector-icono-wrap { display: grid; gap: 6px; }
+  .titulo-icono { font-weight: 600; font-size: .92rem; }
+  .selector-icono { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ico-op {
+    width: 44px; height: 44px; display: grid; place-items: center; padding: 0; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--muted);
+  }
+  .ico-op .cat-ico { width: 24px; height: 24px; }
+  .ico-op.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+  .cat-nombre { flex: 1; }
+  .cat-ico { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .cat-item small { min-width: 1.6em; text-align: center; padding: 2px 8px; border-radius: 999px; background: var(--paper); }
+  .cat-item.activa small { background: #FFFFFF; }
+  .cat-item small { color: var(--muted); font-weight: 500; }
+  .cat-menu.abierto .cat-pop { display: block; }
+  @media (hover: hover) { .cat-menu:hover .cat-pop { display: block; } }
+  .cat-menu.cerrado .cat-pop { display: none !important; }
+  .grid .cat-titulo { grid-column: 1 / -1; margin: 10px 2px 0; font-size: .95rem; color: var(--muted); }
+  .cred.activa { border-color: var(--accent); }
+  /* Avisos (inventario del mes y categoría elegida) */
+  .banner {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 12px 14px; margin-bottom: 14px; border-radius: 12px;
+    background: var(--warn-soft); color: var(--warn-text); font-weight: 600; font-size: .92rem;
+  }
+  .banner.ok { background: var(--ok-soft); color: var(--ok); }
+  #filtroCategoria { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .fila-conteo { display: grid; grid-template-columns: 1fr 90px; align-items: center; gap: 10px; font-weight: 600; font-size: .92rem; }
+  .fila-conteo input { text-align: center; }
+  /* Historial por mes */
+  details.mes { padding: 0; }
+  .mes summary {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 14px 16px; cursor: pointer; list-style: none;
+  }
+  .mes summary::-webkit-details-marker { display: none; }
+  .mes summary > span { text-align: right; }
+  .mes .good { color: var(--accent-text); font-weight: 650; }
+  .mes-det { padding: 0 16px 14px; display: grid; gap: 10px; }
+
   .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .grid .empty { grid-column: 1 / -1; }
   .tile {
@@ -134,17 +217,47 @@
   .dato span { font-size: .78rem; color: var(--muted); line-height: 1.2; }
   .dato strong { font-size: .98rem; }
   .dato .good { color: var(--accent-text); }
+  .dato .rojo { color: var(--danger); }
+  .dato .verde { color: var(--ok); }
+  .dato.ancho { grid-column: span 2; }
   .acciones3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .acciones2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+  /* Ojito para ocultar los precios */
+  .head-right { display: flex; align-items: center; gap: 8px; }
+  .ojo {
+    display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+    color: var(--ink); cursor: pointer;
+  }
+  .ojo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
  
+  /* ---------- Resumen: periodos ---------- */
+  .chips { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+  .chip {
+    font: inherit; font-size: .9rem; font-weight: 650; white-space: nowrap; cursor: pointer;
+    min-height: 40px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
   /* ---------- Vender ---------- */
   .qty { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; }
   .qty input { text-align: center; font-weight: 650; font-size: 1.15rem; }
   .qty button { font-size: 1.4rem; padding: 0; }
   .total { text-align: center; padding: 8px 0 2px; }
   .total .label { color: var(--muted); font-size: .9rem; }
-  .total .big { font-size: 2.8rem; font-weight: 750; line-height: 1.1; letter-spacing: -.02em; }
+  .total .monto { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .total .monto span { font-size: 2.8rem; font-weight: 750; line-height: 1.1; letter-spacing: -.02em; }
+  .total .monto input {
+    width: 10ch; max-width: 75%; min-height: 0; padding: 0 6px;
+    font-size: 2.8rem; font-weight: 750; line-height: 1.1; letter-spacing: -.02em; text-align: center;
+    background: transparent; border: 0; border-radius: 10px;
+  }
+  .total .monto input:focus-visible { outline: none; background: var(--paper); }
+  .total .unidad { color: var(--muted); font-size: .85rem; min-height: 1.2em; }
   .total .gain { color: var(--accent-text); font-weight: 650; }
- 
+   
   /* ---------- Resumen ---------- */
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .stat { display: grid; gap: 2px; }
@@ -155,6 +268,30 @@
   .sale { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .sale:last-child { border-bottom: 0; }
   .sale div:last-child { text-align: right; }
+  .anular {
+    background: none; border: 0; padding: 8px 0; min-height: 40px; cursor: pointer;
+    font: inherit; font-size: .85rem; font-weight: 650; color: var(--danger); text-decoration: underline;
+  }
+
+  /* ---------- Créditos ---------- */
+  .lista-cred { display: grid; gap: 10px; }
+  .cred {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    width: 100%; padding: 14px 16px; text-align: left; font: inherit; color: inherit;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; cursor: pointer;
+  }
+  .cred > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .cred .estado { text-align: right; flex-shrink: 0; }
+  .cred .deuda { color: var(--danger); font-weight: 700; }
+  .cred .ok { color: var(--ok); font-weight: 650; font-size: .9rem; }
+  .cred.pagado { border-color: var(--ok); }
+  .fila-prod {
+    display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end;
+    padding-bottom: 12px; border-bottom: 1px solid var(--line);
+  }
+  .fila-prod select { grid-column: 1 / -1; }
+  .mini span { font-size: .8rem; font-weight: 500; color: var(--muted); }
+  .form-error { margin: 0; color: var(--danger); font-weight: 600; font-size: .9rem; }
  
   /* ---------- Ventanas y avisos ---------- */
   dialog { border: 0; border-radius: 16px; padding: 0; width: min(92vw, 420px); max-height: 92dvh; background: var(--card); color: var(--ink); }
@@ -190,13 +327,36 @@
     <div class="toolbar">
       <input id="buscar" type="search" placeholder="Buscar producto" aria-label="Buscar producto">
       <button class="btn btn-primary" id="btnNuevo">Nuevo producto</button>
+      <div class="cat-menu" id="catMenu">
+        <button class="btn-mano" id="btnCategorias" aria-label="Elegir categoría" aria-haspopup="true"><svg viewBox="0 0 24 24" width="48" height="48" aria-hidden="true" fill="none" stroke="#9C9795" stroke-width="1.6" stroke-linejoin="round"><rect x="2.6" y="2.6" width="8.2" height="8.2" rx="2.2"/><rect x="13.2" y="2.6" width="8.2" height="8.2" rx="2.2"/><rect x="2.6" y="13.2" width="8.2" height="8.2" rx="2.2"/><rect x="13.2" y="13.2" width="8.2" height="8.2" rx="2.2"/></svg></button>
+        <div class="cat-pop"><div class="cat-card" id="listaCategorias"></div></div>
+      </div>
+
     </div>
+    <div id="filtroCategoria" class="banner" hidden></div>
     <div id="listaProductos" class="grid"></div>
+
+  </section>
+
+  <!-- ===== CRÉDITOS ===== -->
+  <section id="vista-creditos" hidden>
+    <div class="card stats" style="margin-bottom:14px">
+      <div class="stat"><span>Por cobrar</span><strong class="rojo" id="credPorCobrar">$ 0</strong></div>
+      <div class="stat"><span>Clientes que deben</span><strong id="credClientes">0</strong></div>
+    </div>
+    <button class="btn btn-primary" id="btnNuevoCredito" style="width:100%;margin-bottom:14px">Nuevo crédito</button>
+    <div class="chips" role="group" aria-label="Filtrar créditos">
+      <button class="chip" data-cfiltro="pendientes" aria-pressed="true">Deben</button>
+      <button class="chip" data-cfiltro="pagados" aria-pressed="false">Paz y salvo</button>
+      <button class="chip" data-cfiltro="todos" aria-pressed="false">Todos</button>
+    </div>
+    <div id="listaCreditos" class="lista-cred"></div>
   </section>
  
   <!-- ===== VENDER ===== -->
   <section id="vista-vender">
-    <form id="formVenta" class="card stack">
+    <p class="empty" id="estadoVender">Cargando…</p>
+    <form id="formVenta" class="card stack" hidden>
       <label>Producto
         <select id="ventaProducto"></select>
       </label>
@@ -208,40 +368,64 @@
         </div>
       </label>
       <div class="total">
-        <div class="label">Total de la venta</div>
-        <div class="big" id="ventaTotal">$ 0</div>
-        <div class="gain" id="ventaGanancia">Ganancia $ 0</div>
+        <div class="label">Total de la venta · toca el monto para cambiarlo</div>
+        <div class="monto">
+          <span aria-hidden="true">$</span>
+          <input id="ventaTotal" type="text" inputmode="numeric" autocomplete="off" aria-label="Total de la venta">
+        </div>
+        <div class="unidad" id="ventaPrecioHint"></div>
+        <div class="gain" id="ventaGanancia"></div>
       </div>
       <button class="btn btn-primary" id="btnVender" type="submit">Registrar venta</button>
     </form>
     <p class="empty" id="vacioVender" hidden>No hay productos con stock. Agrega o repón unidades en Inventario.</p>
+    <button class="btn btn-primary" id="btnUnico" style="width:calc(100% - 20px);margin:12px 10px 0;background:var(--accent);border-color:var(--accent);color:var(--on-accent)">Producto único</button>
+    <p class="hint" style="margin:6px 4px 0">Para algo que compraste y vendiste una sola vez: se guarda en Inventario y se vende de una vez.</p>
   </section>
  
   <!-- ===== RESUMEN ===== -->
   <section id="vista-resumen" hidden>
-    <h2 style="margin-top:0">Hoy</h2>
+    <div class="chips" role="group" aria-label="Periodo">
+      <button class="chip" data-periodo="hoy" aria-pressed="true">Hoy</button>
+      <button class="chip" data-periodo="semana" aria-pressed="false">7 días</button>
+      <button class="chip" data-periodo="mes" aria-pressed="false">Este mes</button>
+      <button class="chip" data-periodo="todo" aria-pressed="false">Todo</button>
+      <button class="chip" data-periodo="meses" aria-pressed="false">Historial</button>
+    </div>
     <div class="card stats">
-      <div class="stat"><span>Vendido</span><strong id="hoyVendido">$ 0</strong></div>
-      <div class="stat"><span>Ganancia</span><strong class="good" id="hoyGanancia">$ 0</strong></div>
-      <div class="stat wide"><span>Ventas registradas</span><strong id="hoyCantidad">0</strong></div>
+      <div class="stat"><span>Vendido</span><strong id="perVendido">$ 0</strong></div>
+      <div class="stat"><span>Ganancia</span><strong class="good" id="perGanancia">$ 0</strong></div>
+      <div class="stat"><span>Ventas registradas</span><strong id="perCantidad">0</strong></div>
+      <div class="stat"><span>Unidades vendidas</span><strong id="perUnidades">0</strong></div>
+      <div class="stat wide"><span>Cobrado (contado + abonos recibidos)</span><strong class="good" id="perCobrado">$ 0</strong></div>
     </div>
  
-    <h2>Acumulado</h2>
+    <h2 id="tituloAcumulado">Acumulado</h2>
     <div class="card stats">
       <div class="stat"><span>Total invertido</span><strong id="totInvertido">$ 0</strong></div>
       <div class="stat"><span>Total vendido</span><strong id="totVendido">$ 0</strong></div>
       <div class="stat"><span>Ganancia total</span><strong class="good" id="totGanancia">$ 0</strong></div>
       <div class="stat"><span>Por vender, al costo</span><strong id="totStock">$ 0</strong></div>
+      <div class="stat"><span>Total cobrado</span><strong class="good" id="totCobrado">$ 0</strong></div>
+      <div class="stat"><span>Por cobrar (créditos)</span><strong class="rojo" id="totPorCobrar">$ 0</strong></div>
     </div>
- 
-    <h2>Últimas ventas</h2>
+    <p class="hint" style="margin:8px 4px 0">Vendido cuenta la venta el día que se hace. Ganancia cuenta solo lo ya cobrado: las ventas de contado y la parte de cada crédito que se va pagando. Cobrado es la plata que de verdad entró. El acumulado arranca en cero cada mes; desde diciembre el total invertido arrastra lo que te quedó en stock.</p>
+
+    <div id="listaMeses" class="stack"></div>
+    <h2>Ventas del periodo <span class="muted" style="font-weight:400">(las últimas 20)</span></h2>
     <div class="card" id="listaVentas"></div>
+
+    <button class="btn" id="btnExportar" style="margin-top:16px;width:100%">Descargar Excel (ventas y productos)</button>
   </section>
 </main>
  
 <nav class="tabs" aria-label="Secciones">
   <button data-vista="inventario">
     <svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Inventario
+  </button>
+  <button data-vista="creditos">
+    <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>Créditos
+    <span class="punto" id="puntoCreditos" hidden>0</span>
   </button>
   <button data-vista="vender" aria-current="page">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Vender
@@ -257,7 +441,10 @@
     <div id="detFoto"></div>
     <div class="item-head">
       <div><h2 id="detNombre"></h2><small id="detMeta"></small></div>
-      <span id="detBadge"></span>
+      <div class="head-right">
+        <span id="detBadge"></span>
+        <button type="button" class="ojo" id="btnOjo" aria-label="Mostrar u ocultar precios"></button>
+      </div>
     </div>
     <div class="datos" id="detDatos"></div>
     <div class="acciones3">
@@ -276,19 +463,22 @@
     <label>Nombre <input id="pNombre" required autocomplete="off"></label>
     <label>Categoría
       <input id="pCategoria" list="categorias" required autocomplete="off">
-      <datalist id="categorias">
-        <option value="Cables"><option value="Audífonos"><option value="Adaptadores"><option value="Power banks">
-      </datalist>
+      <datalist id="categorias"></datalist>
     </label>
-    <div class="row2">
+    <div class="selector-icono-wrap">
+      <span class="titulo-icono">Ícono de la categoría</span>
+      <div class="selector-icono" id="pIconos"></div>
+    </div>
+        <div class="row2">
       <label>Costo de compra <input id="pCompra" type="number" inputmode="decimal" min="0" step="any" required></label>
       <label>Precio de venta <input id="pVenta" type="number" inputmode="decimal" min="0" step="any" required></label>
     </div>
     <p class="hint" id="pHintCosto" hidden>Si cambias el costo, el total invertido se recalcula con el costo nuevo para todas las unidades.</p>
     <div class="row2">
-      <label id="pCantidadWrap">Unidades compradas <input id="pCantidad" type="number" inputmode="numeric" min="0" step="1"></label>
+      <label id="pCantidadWrap"><span id="pCantidadTitulo">Unidades compradas</span> <input id="pCantidad" type="number" inputmode="numeric" min="0" step="1" required></label>
       <label>ID <input id="pId" type="number" inputmode="numeric" min="1" step="1" required></label>
     </div>
+    <p class="hint" id="pHintCantidad" hidden></p>
     <label>Foto (opcional)
       <input id="pFoto" type="file" accept="image/*">
     </label>
@@ -300,19 +490,100 @@
   </form>
 </dialog>
  
+
+
 <!-- Ventana: reponer stock -->
 <dialog id="dlgReponer">
   <form id="formReponer">
     <h2>Reponer stock</h2>
     <p class="muted" id="reponerNombre" style="margin:0"></p>
     <label>Unidades que llegaron <input id="rCantidad" type="number" inputmode="numeric" min="1" step="1" required></label>
+    <label>Costo de esta compra, por unidad (opcional) <input id="rCosto" type="number" inputmode="decimal" min="0" step="any"></label>
+    <p class="hint" id="rHintCosto">Si lo dejas vacío, se mantiene el costo actual. Si lo llenas, el costo del producto pasa a ser el promedio de todo lo comprado.</p>
     <div class="dlg-actions">
       <button type="button" class="btn" data-cerrar>Cancelar</button>
       <button type="submit" class="btn btn-primary">Reponer</button>
     </div>
   </form>
 </dialog>
+
+<!-- Ventana: detalle del crédito -->
+<dialog id="dlgCredito">
+  <div class="detalle">
+    <div class="item-head">
+      <div><h2 id="crNombre"></h2><small id="crMeta"></small></div>
+      <span id="crBadge"></span>
+    </div>
+    <div class="datos" id="crDatos"></div>
+    <h3 class="sub-titulo">Productos</h3>
+    <div class="card" id="crProductos"></div>
+    <h3 class="sub-titulo">Abonos</h3>
+    <div class="card" id="crAbonos"></div>
+    <div class="acciones2">
+      <button class="btn btn-primary btn-small" id="btnAbonar" data-accion="abonar">Registrar abono</button>
+      <button class="btn btn-small btn-danger" data-accion="anular-credito">Anular crédito</button>
+    </div>
+    <button class="btn" data-cerrar>Cerrar</button>
+  </div>
+</dialog>
+
+<!-- Ventana: registrar abono -->
+<dialog id="dlgAbono">
+  <form id="formAbono">
+    <h2>Registrar abono</h2>
+    <p class="muted" id="abNombre" style="margin:0"></p>
+    <label>Monto del abono <input id="abMonto" type="number" inputmode="decimal" min="1" step="any" required></label>
+    <button type="button" class="btn btn-small" id="abTodo">Pagar todo lo que debe</button>
+    <p class="form-error" id="abError" hidden></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="btnGuardarAbono">Abonar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Ventana: nuevo crédito -->
+<dialog id="dlgNuevoCredito">
+  <form id="formNuevoCredito">
+    <h2>Nuevo crédito</h2>
+    <label>Nombre del cliente <input id="ncCliente" required autocomplete="off"></label>
+        <h3 class="sub-titulo">Productos que se lleva</h3>
+    <div class="stack" id="ncFilas"></div>
+    <button type="button" class="btn btn-small" id="ncAgregar">Agregar otro producto</button>
+    <div class="total">
+      <div class="label">Total del crédito</div>
+      <div class="monto"><span id="ncTotal" style="font-size:2rem;font-weight:750">$ 0</span></div>
+    </div>
+    <label>Abono inicial (opcional) <input id="ncAbono" type="number" inputmode="decimal" min="0" step="any"></label>
+    <p class="hint" id="ncDebe">Quedaría debiendo $ 0</p>
+    <label>Fecha del próximo pago (opcional) <input id="ncFecha" type="date"></label>
+    <p class="form-error" id="ncError" hidden></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="btnGuardarCredito">Guardar crédito</button>
+    </div>
+  </form>
+</dialog>
  
+<!-- Ventana: venta de producto único -->
+<dialog id="dlgUnico">
+  <form id="formUnico">
+    <h2>Producto único</h2>
+    <label>Nombre <input id="uNombre" required autocomplete="off"></label>
+    <label>Categoría <input id="uCategoria" list="categorias" required autocomplete="off"></label>
+    <div class="row2">
+      <label>Costo <input id="uCosto" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <label>Precio de venta <input id="uPrecio" type="number" inputmode="decimal" min="0" step="any" required></label>
+    </div>
+    <p class="hint" id="uGanancia"></p>
+    <p class="form-error" id="uError" hidden></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="btnGuardarUnico">Vender</button>
+    </div>
+  </form>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
  
 <script>
@@ -322,22 +593,33 @@
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const hoy = () => new Date().toLocaleDateString("sv-SE"); // formato 2026-10-10
   const suma = (lista, campo) => lista.reduce((s, x) => s + (Number(x[campo]) || 0), 0);
+  const fechaCorta = (f) => (f ? f.split("-").reverse().join("/") : ""); // 2026-10-15 -> 15/10/2026
  
   const ICONO_CAJA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4V7z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>';
  
   let productos = [];
   let ventas = [];
+  let creditos = [];
+  let compras = [];            // entradas de unidades (para el invertido de cada mes)
+  let mesesContados = [];      // meses en los que ya hiciste el inventario
+  let categoriaActiva = null;  // null = todas las categorías
   let editandoId = null;
   let reponiendoId = null;
   let detalleId = null;
+  let creditoId = null;            // crédito que está abierto en su ventana
+  let filtroCreditos = "pendientes";
+  let precioUnit = 0; // precio por unidad de la venta en curso (empieza en el de lista)
+    const montoFmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
  
-  /* Habla con el servidor Flask. Si el servidor responde con error, lanza ese mensaje. */
+  /* Habla con el servidor Flask. Si el servidor responde con error, lanza ese mensaje.
+     Si la sesión venció (401), te manda a la pantalla de clave. */
   async function api(ruta, metodo = "GET", cuerpo) {
     const resp = await fetch(ruta, {
       method: metodo,
       headers: { "Content-Type": "application/json" },
       body: cuerpo ? JSON.stringify(cuerpo) : undefined,
     });
+    if (resp.status === 401) { location.href = "/login"; throw new Error("Sesión vencida"); }
     let datos = {};
     try { datos = await resp.json(); } catch (e) { /* respuesta sin JSON */ }
     if (!resp.ok) throw new Error(datos.mensaje || "Algo salió mal. Intenta de nuevo.");
@@ -352,6 +634,13 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.className = "toast"; }, 3200);
   }
+
+  /* Mensaje de error dentro de una ventana (el aviso de abajo queda tapado por las ventanas) */
+  function errorEn(selector, texto) {
+    const el = $(selector);
+    el.textContent = texto || "";
+    el.hidden = !texto;
+  }
  
   /* ====== Cargar datos del servidor ======
      Los totales del Resumen se calculan aquí con los productos y las ventas
@@ -361,23 +650,40 @@
       productos = await api("/productos");
     } catch (e) {
       aviso("No se pudo conectar con el servidor. Revisa que esté corriendo.", true);
+      $("#formVenta").hidden = true;
+      $("#vacioVender").hidden = true;
+      $("#estadoVender").hidden = false;
+      $("#estadoVender").innerHTML = 'No se pudieron cargar los datos.<br><br><button class="btn btn-small" id="btnReintentar">Reintentar</button>';
+      $("#btnReintentar").addEventListener("click", cargar);
       return;
     }
     try { ventas = await api("/ventas"); }
     catch (e) { ventas = []; aviso("No se pudieron cargar las ventas: " + e.message, true); }
+    try { creditos = await api("/creditos"); }
+    catch (e) { creditos = []; aviso("No se pudieron cargar los créditos: " + e.message, true); }
+    try { const c = await api("/contabilidad"); compras = c.compras; mesesContados = c.meses_contados; }
+    catch (e) { compras = []; mesesContados = []; aviso("No se pudieron cargar las compras: " + e.message, true); }
+    try { iconosElegidos = await api("/categorias/iconos"); }
+    catch (e) { iconosElegidos = {}; }
     pintarInventario();
     pintarVender();
+    pintarCreditos();
     pintarResumen();
   }
  
   /* ====== Pestañas ====== */
-  const titulos = { inventario: "Inventario", vender: "Registrar venta", resumen: "Resumen" };
+  const titulos = { inventario: "Inventario", creditos: "Créditos", vender: "Registrar venta", resumen: "Resumen" };
   function mostrar(vista) {
     for (const v of Object.keys(titulos)) $("#vista-" + v).hidden = v !== vista;
     document.querySelectorAll(".tabs button").forEach((b) => {
       if (b.dataset.vista === vista) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
     });
+    if (vista === "inventario") {   // siempre abre en Audífonos
+      const audifonos = productos.map(cat).find((n) => /audif/.test(sinTildes(n)));
+      categoriaActiva = audifonos || null;
+      pintarInventario();
+    }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => mostrar(b.dataset.vista)));
@@ -399,9 +705,37 @@
       : `<div class="foto" role="img" aria-label="Sin foto">${ICONO_CAJA}</div>`;
   }
  
+  const cat = (p) => p.categoria || "Sin categoría";
+  const CATEGORIAS_BASE = ["Cables", "Audífonos", "Adaptadores", "Power banks"];
+  const sinTildes = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  /* Sugerencias al crear un producto: las que ya usas más las básicas.
+     Una categoría nueva queda guardada al crear el producto y desde ahí aparece sola. */
+  function pintarCategorias() {
+    const vistas = new Map();
+    for (const c of [...productos.map((p) => p.categoria), ...CATEGORIAS_BASE]) {
+      if (c && !vistas.has(sinTildes(c))) vistas.set(sinTildes(c), c);
+    }
+    $("#categorias").innerHTML = [...vistas.values()]
+      .sort((a, b) => a.localeCompare(b, "es"))
+      .map((c) => `<option value="${esc(c)}">`).join("");
+  }
+
   function pintarInventario() {
     const texto = $("#buscar").value.trim().toLowerCase();
-    const lista = productos.filter((p) => (p.nombre + " " + p.categoria).toLowerCase().includes(texto));
+    pintarCategorias();
+    if (categoriaActiva && !productos.some((p) => cat(p) === categoriaActiva)) categoriaActiva = null; // ya no tiene productos
+    pintarMenuCategorias();
+    $("#btnCategorias").classList.toggle("activo", !!categoriaActiva);
+    const filtro = $("#filtroCategoria");
+    filtro.hidden = !categoriaActiva;
+    filtro.innerHTML = categoriaActiva
+      ? `<span>Categoría: <strong>${esc(categoriaActiva)}</strong></span><button class="btn btn-small" data-quitar-categoria>Ver todas</button>`
+      : "";
+    const lista = productos
+      .filter((p) => (p.nombre + " " + cat(p)).toLowerCase().includes(texto))
+      .filter((p) => !categoriaActiva || cat(p) === categoriaActiva)
+      .sort((a, b) => cat(a).localeCompare(cat(b), "es") || a.nombre.localeCompare(b.nombre, "es"));
     const cont = $("#listaProductos");
     if (productos.length === 0) {
       cont.innerHTML = '<p class="empty">Aún no hay productos. Toca «Nuevo producto» para agregar el primero.</p>';
@@ -411,13 +745,108 @@
       cont.innerHTML = '<p class="empty">Ningún producto coincide con la búsqueda.</p>';
       return;
     }
-    cont.innerHTML = lista.map((p) => `
+    let html = "";
+    let anterior = null;
+    for (const p of lista) {
+      if (!categoriaActiva && cat(p) !== anterior) {   // título de cada categoría
+        anterior = cat(p);
+        html += `<h3 class="cat-titulo">${esc(anterior)}</h3>`;
+      }
+      html += `
       <button class="tile" data-id="${p.id}">
         ${fotoHtml(p, false)}
         ${insigniaCorta(p.stock_actual)}
         <span class="nombre">${esc(p.nombre)}</span>
-      </button>`).join("");
+      </button>`;
+    }
+    cont.innerHTML = html;
   }
+
+  /* Menú de la mano: las categorías salen debajo del botón (con el mouse en PC, al tocar en el celular) */
+  /* Íconos de las categorías: trazo gris, todos del mismo estilo. Se escogen por palabras del nombre. */
+  const svgIcono = (trazo) => `<svg class="cat-ico" viewBox="0 0 24 24" aria-hidden="true">${trazo}</svg>`;
+  const ICONOS = {
+    todas: svgIcono('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+    audifonos: svgIcono('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.6"/><rect x="17" y="14" width="4" height="7" rx="1.6"/>'),
+    cables: svgIcono('<path d="M9 3v4M15 3v4"/><path d="M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/>'),
+    adaptadores: svgIcono('<rect x="6" y="3" width="12" height="9" rx="2"/><path d="M9.5 12v4M14.5 12v4"/><path d="M12 16v5"/><path d="M9 7h6"/>'),
+    power: svgIcono('<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M12.8 8l-2.6 4h3.6l-2.6 4"/>'),
+    parlantes: svgIcono('<rect x="6" y="2.5" width="12" height="19" rx="2.6"/><circle cx="12" cy="14.8" r="3.3"/><circle cx="12" cy="7.2" r="1"/>'),
+    reloj: svgIcono('<rect x="7" y="6.5" width="10" height="11" rx="3"/><path d="M9 6.5l.7-3.5h4.6l.7 3.5M9 17.5l.7 3.5h4.6l.7-3.5"/>'),
+    celular: svgIcono('<rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.5h2"/>'),
+    etiqueta: svgIcono('<path d="M3.5 3.5h8l9 9-8 8-9-9z"/><circle cx="8" cy="8" r="1.3"/>'),
+  };
+  function claveIconoCategoria(nombre) {
+    const n = sinTildes(nombre);
+    if (iconosElegidos[n]) return iconosElegidos[n];   // el que elegiste tú
+    if (/audif|auricular|diadema|headphone/.test(n)) return "audifonos";
+    if (/power|bateria|portatil/.test(n)) return "power";
+    if (/adapt|convert|hub/.test(n)) return "adaptadores";
+    if (/cable|cargador/.test(n)) return "cables";
+    if (/parlante|bocina|speaker/.test(n)) return "parlantes";
+    if (/reloj|watch/.test(n)) return "reloj";
+    if (/case|funda|forro|protector|mica|celular|telefono|phone/.test(n)) return "celular";
+    return "etiqueta";
+  }
+  function iconoCategoria(nombre) {
+    return ICONOS[claveIconoCategoria(nombre)] || ICONOS.etiqueta;
+  }
+
+  
+  /* Ícono de cada categoría: el que elijas al guardar un producto (se guarda en el servidor);
+     si no eliges ninguno, se escoge solo por el nombre */
+  let iconosElegidos = {};     // categoría (sin tildes, minúsculas) -> clave del ícono
+  let iconoSel = "etiqueta";   // ícono marcado en la ventana del producto
+  let iconoManual = false;     // true si lo tocaste tú
+  const NOMBRES_ICONO = { audifonos: "Audífonos", cables: "Cables", adaptadores: "Adaptadores", power: "Power bank", parlantes: "Parlantes", reloj: "Reloj", celular: "Funda o celular", etiqueta: "Etiqueta" };
+  function pintarSelectorIcono() {
+    $("#pIconos").innerHTML = Object.keys(NOMBRES_ICONO).map((k) =>
+      `<button type="button" class="ico-op${k === iconoSel ? " sel" : ""}" data-ico="${k}" title="${NOMBRES_ICONO[k]}" aria-label="${NOMBRES_ICONO[k]}">${ICONOS[k]}</button>`).join("");
+  }
+  $("#pIconos").addEventListener("click", (e) => {
+    const boton = e.target.closest("[data-ico]");
+    if (!boton) return;
+    iconoSel = boton.dataset.ico;
+    iconoManual = true;
+    pintarSelectorIcono();
+  });
+  $("#pCategoria").addEventListener("input", () => {
+    if (iconoManual) return;
+    iconoSel = claveIconoCategoria($("#pCategoria").value);
+    pintarSelectorIcono();
+  });
+
+  
+  function pintarMenuCategorias() {
+    const cuantos = {};
+    for (const p of productos) cuantos[cat(p)] = (cuantos[cat(p)] || 0) + 1;
+    const nombres = Object.keys(cuantos).sort((a, b) => a.localeCompare(b, "es"));
+    const fila = (valor, titulo, n) => `
+      <button type="button" class="cat-item${(categoriaActiva || "") === valor ? " activa" : ""}" data-cat="${esc(valor)}">
+        ${valor === "" ? ICONOS.todas : iconoCategoria(titulo)}<span class="cat-nombre">${esc(titulo)}</span><small>${n}</small>
+      </button>`;
+    $("#listaCategorias").innerHTML = fila("", "Todas", productos.length) + nombres.map((n) => fila(n, n, cuantos[n])).join("");
+  }
+  const menuCat = $("#catMenu");
+  $("#btnCategorias").addEventListener("click", () => {
+    menuCat.classList.remove("cerrado");
+    menuCat.classList.toggle("abierto");
+  });
+  $("#listaCategorias").addEventListener("click", (e) => {
+    const boton = e.target.closest("[data-cat]");
+    if (!boton) return;
+    categoriaActiva = boton.dataset.cat || null;
+    menuCat.classList.remove("abierto");
+    menuCat.classList.add("cerrado");   // en PC se cierra aunque el mouse siga encima
+    pintarInventario();
+  });
+  menuCat.addEventListener("mouseleave", () => menuCat.classList.remove("abierto", "cerrado"));
+  document.addEventListener("click", (e) => { if (!menuCat.contains(e.target)) menuCat.classList.remove("abierto"); });
+  
+$("#filtroCategoria").addEventListener("click", (e) => {
+    if (e.target.closest("[data-quitar-categoria]")) { categoriaActiva = null; pintarInventario(); }
+  });
+
   $("#buscar").addEventListener("input", pintarInventario);
  
   /* Tocar una tarjeta abre el detalle */
@@ -429,25 +858,46 @@
   });
  
   /* ---- Detalle del producto ---- */
+  let ocultarPrecios = true; // el ojito: true = precios con asteriscos
+  const OJO_ABIERTO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OJO_TACHADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.7C3.9 8.5 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+
+  function pintarDatosProducto() {
+    const p = productos.find((x) => x.id === detalleId);
+    if (!p) return;
+    const dinero = (n) => (ocultarPrecios ? "*****" : cop.format(n));
+    const datos = [
+      ["Costo", dinero(p.compra)],
+      ["Precio", dinero(p.venta)],
+      ["Ganancia por und.", dinero(p.ganancia_unitaria), true],
+      ["Comprado", p.cantidad_comprada],
+      ["Vendido", p.cantidad_vendida],
+      ["En stock", p.stock_actual],
+      ["Total invertido", dinero(p.total_invertido)],
+      ["Total vendido", dinero(p.total_vendido)],
+      ["Ganancia", dinero(p.ganancia), true],
+      ["Precio promedio vendido", p.precio_promedio === null ? "—" : dinero(p.precio_promedio)],
+      ["Por vender, al costo", dinero(p.compra * p.stock_actual), false, true],
+    ];
+    $("#detDatos").innerHTML = datos.map(([titulo, valor, destacado, ancho]) =>
+      `<div class="dato${ancho ? " ancho" : ""}"><span>${titulo}</span><strong${destacado ? ' class="good"' : ""}>${valor}</strong></div>`).join("");
+    $("#btnOjo").innerHTML = ocultarPrecios ? OJO_TACHADO : OJO_ABIERTO;
+    $("#btnOjo").setAttribute("aria-pressed", String(ocultarPrecios));
+  }
+
+  $("#btnOjo").addEventListener("click", () => {
+    ocultarPrecios = !ocultarPrecios;
+    pintarDatosProducto();
+  });
+
   function abrirDetalle(p) {
     detalleId = p.id;
+    ocultarPrecios = true; // cada vez que se abre un producto, empieza oculto
     $("#detFoto").innerHTML = fotoHtml(p, true);
     $("#detNombre").textContent = p.nombre;
     $("#detMeta").textContent = `${p.categoria}, ID ${p.id}`;
     $("#detBadge").innerHTML = insignia(p.stock_actual);
-    const datos = [
-      ["Costo", cop.format(p.compra)],
-      ["Precio", cop.format(p.venta)],
-      ["Ganancia por und.", cop.format(p.ganancia_unitaria), true],
-      ["Comprado", p.cantidad_comprada],
-      ["Vendido", p.cantidad_vendida],
-      ["En stock", p.stock_actual],
-      ["Total invertido", cop.format(p.total_invertido)],
-      ["Total vendido", cop.format(p.total_vendido)],
-      ["Ganancia", cop.format(p.ganancia), true],
-    ];
-    $("#detDatos").innerHTML = datos.map(([titulo, valor, destacado]) =>
-      `<div class="dato"><span>${titulo}</span><strong${destacado ? ' class="good"' : ""}>${valor}</strong></div>`).join("");
+    pintarDatosProducto();
     $("#dlgDetalle").showModal();
   }
  
@@ -490,6 +940,7 @@
     const formulario = new FormData();
     formulario.append("foto", blob, id + ".jpg");
     const resp = await fetch(`/productos/${id}/foto`, { method: "POST", body: formulario });
+    if (resp.status === 401) { location.href = "/login"; throw new Error("Sesión vencida"); }
     let datos = {};
     try { datos = await resp.json(); } catch (e) { /* respuesta sin JSON */ }
     if (!resp.ok) throw new Error(datos.mensaje || "No se pudo subir la foto");
@@ -501,15 +952,20 @@
     $("#dlgProductoTitulo").textContent = p ? "Editar producto" : "Nuevo producto";
     $("#pNombre").value = p ? p.nombre : "";
     $("#pCategoria").value = p ? p.categoria : "";
+    iconoManual = false;
+    iconoSel = claveIconoCategoria($("#pCategoria").value);
+    pintarSelectorIcono();
     $("#pCompra").value = p ? p.compra : "";
     $("#pVenta").value = p ? p.venta : "";
-    $("#pCantidad").value = "";
-    $("#pCantidad").required = !p;
-    $("#pCantidadWrap").hidden = !!p;
+    $("#pCantidad").value = p ? p.cantidad_comprada : "";
+    $("#pCantidad").min = p ? p.cantidad_vendida : 0;
+    $("#pCantidadTitulo").textContent = p ? "Unidades compradas (en total)" : "Unidades compradas";
+    $("#pHintCantidad").hidden = !p;
+    if (p) $("#pHintCantidad").textContent = `Si te equivocaste al reponer, corrige aquí el total comprado. No puede ser menor a las ${p.cantidad_vendida} ya vendidas.`;
     $("#pHintCosto").hidden = !p;
     $("#pHintFoto").hidden = !(p && p.foto);
     $("#pFoto").value = "";
-    $("#pId").value = p ? p.id : Math.max(0, ...productos.map((x) => x.id)) + 1;
+    $("#pId").value = p ? p.id : Math.max(0, ...productos.map((x) => x.id), ...ventas.map((v) => v.id_producto || 0)) + 1;
     $("#pId").readOnly = !!p;
     $("#dlgProducto").showModal();
   }
@@ -536,12 +992,16 @@
           id_producto: id,
         });
       } else {
-        await api("/productos/" + id, "PUT", base);
+        await api("/productos/" + id, "PUT", { ...base, cantidad_comprada: Number($("#pCantidad").value) });
       }
     } catch (err) {
       aviso(err.message, true);
       guardar.disabled = false;
       return;
+    }
+    if (iconoManual) {   // el ícono que elegiste para la categoría
+      try { await api("/categorias/icono", "PUT", { categoria: base.categoria, icono: iconoSel }); iconoManual = false; }
+      catch (err) { aviso("No se pudo guardar el ícono: " + err.message, true); }
     }
     const mensaje = esNuevo ? "Producto creado" : "Producto actualizado";
     if (foto) {
@@ -560,12 +1020,16 @@
     reponiendoId = p.id;
     $("#reponerNombre").textContent = p.nombre + ", hoy hay " + p.stock_actual;
     $("#rCantidad").value = "";
+    $("#rCosto").value = "";
+    $("#rCosto").placeholder = "Actual: " + cop.format(p.compra);
     $("#dlgReponer").showModal();
   }
   $("#formReponer").addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
-      await api(`/productos/${reponiendoId}/reponer`, "POST", { cantidad: Number($("#rCantidad").value) });
+      const cuerpo = { cantidad: Number($("#rCantidad").value) };
+      if ($("#rCosto").value !== "") cuerpo.costo = Number($("#rCosto").value);
+      await api(`/productos/${reponiendoId}/reponer`, "POST", cuerpo);
       aviso("Stock repuesto");
       $("#dlgReponer").close();
       cargar();
@@ -573,6 +1037,247 @@
   });
  
   document.querySelectorAll("[data-cerrar]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+
+  /* ====== Créditos ====== */
+  function estadoCredito(c) {
+    if (c.esta_pagado) return '<span class="ok">Paz y salvo</span>';
+    let extra = "";
+    if (c.vencido) extra = '<br><span class="badge out">Vencido</span>';
+    else if (c.fecha_proximo_pago) extra = `<br><small class="muted">Paga el ${esc(fechaCorta(c.fecha_proximo_pago))}</small>`;
+    return `<strong class="deuda">Debe ${cop.format(c.saldo)}</strong>${extra}`;
+  }
+
+  /* Los que deben van primero, los vencidos arriba y el más antiguo antes */
+  function ordenarCreditos(lista) {
+    return [...lista].sort((a, b) => {
+      if (a.esta_pagado !== b.esta_pagado) return a.esta_pagado ? 1 : -1;
+      if (a.esta_pagado) return b.id_credito - a.id_credito;
+      if (a.vencido !== b.vencido) return a.vencido ? -1 : 1;
+      return a.id_credito - b.id_credito;
+    });
+  }
+
+  function pintarCreditos() {
+    const deben = creditos.filter((c) => !c.esta_pagado);
+    const clientes = new Set(deben.map((c) => c.cliente.trim().toLowerCase())).size;
+    $("#credPorCobrar").textContent = cop.format(suma(deben, "saldo"));
+    $("#credClientes").textContent = clientes;
+    const punto = $("#puntoCreditos");
+    punto.textContent = clientes;
+    punto.hidden = clientes === 0;
+
+    const cont = $("#listaCreditos");
+    if (creditos.length === 0) {
+      cont.innerHTML = '<p class="empty">Aún no hay créditos. Toca «Nuevo crédito» para registrar el primero.</p>';
+      return;
+    }
+    const lista = ordenarCreditos(creditos).filter((c) =>
+      filtroCreditos === "todos" || (filtroCreditos === "pendientes" ? !c.esta_pagado : c.esta_pagado));
+    if (lista.length === 0) {
+      cont.innerHTML = filtroCreditos === "pendientes"
+        ? '<p class="empty">Nadie te debe nada.</p>'
+        : '<p class="empty">No hay créditos en esta lista.</p>';
+      return;
+    }
+    cont.innerHTML = lista.map((c) => `
+      <button class="cred${c.esta_pagado ? " pagado" : ""}" data-credito="${c.id_credito}">
+        <div><strong>${esc(c.cliente)}</strong><br>
+          <small class="muted">${c.productos.length} producto${c.productos.length === 1 ? "" : "s"}, ${esc(fechaCorta(c.fecha))}</small></div>
+        <div class="estado">${estadoCredito(c)}</div>
+      </button>`).join("");
+  }
+
+  document.querySelectorAll(".chip[data-cfiltro]").forEach((c) => c.addEventListener("click", () => {
+    filtroCreditos = c.dataset.cfiltro;
+    document.querySelectorAll(".chip[data-cfiltro]").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+    pintarCreditos();
+  }));
+
+  $("#listaCreditos").addEventListener("click", (e) => {
+    const tarjeta = e.target.closest("[data-credito]");
+    if (!tarjeta) return;
+    const c = creditos.find((x) => x.id_credito === Number(tarjeta.dataset.credito));
+    if (c) abrirCredito(c);
+  });
+
+  /* ---- Detalle del crédito ---- */
+  function abrirCredito(c) {
+    creditoId = c.id_credito;
+    $("#crNombre").textContent = c.cliente;
+    $("#crMeta").textContent = `Crédito #${c.id_credito}, ${fechaCorta(c.fecha)}`;
+    $("#crBadge").innerHTML = c.esta_pagado
+      ? '<span class="badge ok">Paz y salvo</span>'
+      : `<span class="badge out">Debe ${cop.format(c.saldo)}</span>`;
+    const proximo = c.fecha_proximo_pago
+      ? fechaCorta(c.fecha_proximo_pago) + (c.vencido ? " (vencido)" : "")
+      : "Sin fecha";
+    $("#crDatos").innerHTML = `
+      <div class="dato"><span>Total</span><strong>${cop.format(c.total)}</strong></div>
+      <div class="dato"><span>Abonado</span><strong class="good">${cop.format(c.total_abonado)}</strong></div>
+      <div class="dato"><span>Debe</span><strong class="${c.esta_pagado ? "verde" : "rojo"}">${cop.format(Math.max(0, c.saldo))}</strong></div>
+      <div class="dato ancho"><span>Próximo pago</span><strong class="${c.vencido ? "rojo" : ""}">${esc(proximo)}</strong></div>`;
+    $("#crProductos").innerHTML = c.productos.map((p) => `
+      <div class="sale">
+        <div><strong>${esc(p.producto)}</strong><br><small class="muted">${p.cantidad} und. x ${cop.format(p.precio_unitario)}</small></div>
+        <div><strong>${cop.format(p.total)}</strong></div>
+      </div>`).join("");
+    $("#crAbonos").innerHTML = c.abonos.length === 0
+      ? '<p class="empty" style="padding:8px">Aún no hay abonos.</p>'
+      : [...c.abonos].reverse().map((a) => `
+        <div class="sale">
+          <div>${esc(fechaCorta(a.fecha))}</div>
+          <div><strong class="good">${cop.format(a.monto)}</strong></div>
+        </div>`).join("");
+    $("#btnAbonar").hidden = c.esta_pagado;
+    $("#dlgCredito").showModal();
+  }
+
+  $("#dlgCredito").addEventListener("click", async (e) => {
+    if (e.target === e.currentTarget) { e.currentTarget.close(); return; }
+    const boton = e.target.closest("[data-accion]");
+    if (!boton) return;
+    const c = creditos.find((x) => x.id_credito === creditoId);
+    if (!c) return;
+    if (boton.dataset.accion === "abonar") { $("#dlgCredito").close(); abrirAbono(c); }
+    if (boton.dataset.accion === "anular-credito") {
+      const unidades = c.productos.reduce((s, p) => s + p.cantidad, 0);
+      const aviso2 = c.abonos.length > 0
+        ? ` Se borran también sus abonos (${cop.format(c.total_abonado)}); esa plata ya la recibiste, la app no la devuelve.`
+        : "";
+      if (!confirm(`¿Anular el crédito de ${c.cliente}? Las ${unidades} unidades vuelven al stock.${aviso2}`)) return;
+      try {
+        await api("/creditos/" + c.id_credito, "DELETE");
+        $("#dlgCredito").close();
+        aviso("Crédito anulado");
+        cargar();
+      } catch (err) { aviso(err.message, true); }
+    }
+  });
+
+  /* ---- Registrar abono ---- */
+  function abrirAbono(c) {
+    $("#abNombre").textContent = `${c.cliente}, debe ${cop.format(c.saldo)}`;
+    $("#abMonto").value = "";
+    $("#abMonto").max = c.saldo;
+    errorEn("#abError", "");
+    $("#dlgAbono").showModal();
+  }
+  $("#abTodo").addEventListener("click", () => {
+    const c = creditos.find((x) => x.id_credito === creditoId);
+    if (c) $("#abMonto").value = c.saldo;
+  });
+  $("#formAbono").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = creditoId;
+    const boton = $("#btnGuardarAbono");
+    boton.disabled = true;
+    errorEn("#abError", "");
+    try {
+      await api(`/creditos/${id}/abonos`, "POST", { monto: Number($("#abMonto").value) });
+    } catch (err) {
+      errorEn("#abError", err.message);
+      boton.disabled = false;
+      return;
+    }
+    boton.disabled = false;
+    $("#dlgAbono").close();
+    aviso("Abono registrado");
+    await cargar();
+    const c = creditos.find((x) => x.id_credito === id);
+    if (c) abrirCredito(c); // vuelve al detalle ya actualizado
+  });
+
+  /* ---- Nuevo crédito ---- */
+  function disponibles() { return productos.filter((p) => p.stock_actual > 0); }
+
+  function agregarFila() {
+    const fila = document.createElement("div");
+    fila.className = "fila-prod";
+    fila.innerHTML = `
+      <select class="fp-prod" aria-label="Producto">
+        ${disponibles().map((p) => `<option value="${p.id}">${esc(p.nombre)} (${p.stock_actual})</option>`).join("")}
+      </select>
+      <label class="mini"><span>Cantidad</span><input class="fp-cant" type="number" inputmode="numeric" min="1" step="1" value="1" required></label>
+      <label class="mini"><span>Precio por und.</span><input class="fp-precio" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <button type="button" class="btn btn-small fp-quitar" aria-label="Quitar producto">✕</button>`;
+    $("#ncFilas").appendChild(fila);
+    ponerPrecioLista(fila);
+  }
+
+  function ponerPrecioLista(fila) {
+    const p = productos.find((x) => String(x.id) === fila.querySelector(".fp-prod").value);
+    fila.querySelector(".fp-precio").value = p ? p.venta : "";
+    actualizarTotalCredito();
+  }
+
+  function lineasCredito() {
+    return [...document.querySelectorAll("#ncFilas .fila-prod")].map((f) => ({
+      id_producto: Number(f.querySelector(".fp-prod").value),
+      cantidad: Number(f.querySelector(".fp-cant").value),
+      precio: Number(f.querySelector(".fp-precio").value),
+    }));
+  }
+
+  function actualizarTotalCredito() {
+    const total = lineasCredito().reduce((s, l) => s + (l.cantidad || 0) * (l.precio || 0), 0);
+    const abono = Number($("#ncAbono").value) || 0;
+    $("#ncTotal").textContent = cop.format(total);
+    $("#ncDebe").textContent = "Quedaría debiendo " + cop.format(Math.max(0, total - abono));
+  }
+
+  function abrirNuevoCredito() {
+    if (disponibles().length === 0) { aviso("No hay productos con stock para vender", true); return; }
+    $("#ncCliente").value = "";
+    $("#ncAbono").value = "";
+    $("#ncFecha").value = "";
+    $("#ncFecha").min = hoy();
+    $("#ncFilas").innerHTML = "";
+    errorEn("#ncError", "");
+    agregarFila();
+    $("#dlgNuevoCredito").showModal();
+  }
+  $("#btnNuevoCredito").addEventListener("click", abrirNuevoCredito);
+  $("#ncAgregar").addEventListener("click", agregarFila);
+  $("#ncAbono").addEventListener("input", actualizarTotalCredito);
+
+  $("#ncFilas").addEventListener("change", (e) => {
+    if (e.target.classList.contains("fp-prod")) ponerPrecioLista(e.target.closest(".fila-prod"));
+  });
+  $("#ncFilas").addEventListener("input", (e) => {
+    if (e.target.classList.contains("fp-cant") || e.target.classList.contains("fp-precio")) actualizarTotalCredito();
+  });
+  $("#ncFilas").addEventListener("click", (e) => {
+    if (!e.target.closest(".fp-quitar")) return;
+    if (document.querySelectorAll("#ncFilas .fila-prod").length > 1) {
+      e.target.closest(".fila-prod").remove();
+      actualizarTotalCredito();
+    }
+  });
+
+  $("#formNuevoCredito").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const boton = $("#btnGuardarCredito");
+    boton.disabled = true;
+    errorEn("#ncError", "");
+    try {
+      await api("/creditos", "POST", {
+        cliente: $("#ncCliente").value.trim(),
+        items: lineasCredito(),
+        abono: Number($("#ncAbono").value) || 0,
+        fecha_proximo_pago: $("#ncFecha").value || null,
+      });
+    } catch (err) {
+      errorEn("#ncError", err.message);
+      boton.disabled = false;
+      return;
+    }
+    boton.disabled = false;
+    $("#dlgNuevoCredito").close();
+    aviso("Crédito registrado");
+    filtroCreditos = "pendientes";
+    document.querySelectorAll(".chip[data-cfiltro]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.cfiltro === "pendientes")));
+    cargar();
+  });
  
   /* ====== Vender ====== */
   function pintarVender() {
@@ -581,24 +1286,46 @@
     const disponibles = productos.filter((p) => p.stock_actual > 0);
     sel.innerHTML = disponibles.map((p) => `<option value="${p.id}">${esc(p.nombre)} (${p.stock_actual})</option>`).join("");
     if (disponibles.some((p) => String(p.id) === anterior)) sel.value = anterior;
+    $("#estadoVender").hidden = true;
     $("#formVenta").hidden = disponibles.length === 0;
     $("#vacioVender").hidden = disponibles.length > 0;
+    reiniciarPrecio();
+  }
+
+  /* El precio de la venta empieza en el precio de lista; se puede cambiar solo para esta venta */
+  function reiniciarPrecio() {
+    const p = productoElegido();
+    precioUnit = p ? p.venta : 0;
     actualizarTotal();
   }
  
   function productoElegido() { return productos.find((p) => String(p.id) === $("#ventaProducto").value); }
  
-  function actualizarTotal() {
+  function actualizarTotal(redibujar = true) {
     const p = productoElegido();
     const cant = Math.max(0, Number($("#ventaCantidad").value) || 0);
     if (!p) return;
-    $("#ventaTotal").textContent = cop.format(p.venta * cant);
-    $("#ventaGanancia").textContent = "Ganancia " + cop.format((p.venta - p.compra) * cant);
+    // redibujar = true: calcula el total con el precio por unidad; false: respeta lo que está escribiendo
+    if (redibujar) $("#ventaTotal").value = montoFmt.format(Math.round(precioUnit * cant));
+    const texto = $("#ventaTotal").value;
+    const total = Number(texto.replace(/\D/g, "")) || 0;
+    const ganTotal = texto === "" ? 0 : total - p.compra * cant;
+    $("#ventaGanancia").textContent = texto === "" ? "" : "Ganancia: " + cop.format(ganTotal);
     $("#ventaCantidad").max = p.stock_actual;
-    $("#btnVender").disabled = cant < 1 || cant > p.stock_actual;
+    const distinto = Math.abs(precioUnit - p.venta) > 0.005;
+    $("#ventaPrecioHint").textContent = "Precio por unidad: " + cop.format(precioUnit) + (distinto ? " (lista: " + cop.format(p.venta) + ")" : "");
+    $("#btnVender").disabled = cant < 1 || cant > p.stock_actual || texto === "";
   }
-  $("#ventaProducto").addEventListener("change", () => { $("#ventaCantidad").value = 1; actualizarTotal(); });
+  $("#ventaProducto").addEventListener("change", () => { $("#ventaCantidad").value = 1; reiniciarPrecio(); });
   $("#ventaCantidad").addEventListener("input", actualizarTotal);
+  /* Al escribir el total: se le ponen los puntos de miles y se calcula el precio por unidad */
+  $("#ventaTotal").addEventListener("input", () => {
+    const digitos = $("#ventaTotal").value.replace(/\D/g, "");
+    $("#ventaTotal").value = digitos === "" ? "" : montoFmt.format(Number(digitos));
+    const cant = Number($("#ventaCantidad").value) || 0;
+    if (digitos !== "" && cant >= 1) precioUnit = Number(digitos) / cant;
+    actualizarTotal(false);
+  });
   $("#menos").addEventListener("click", () => { const i = $("#ventaCantidad"); i.value = Math.max(1, Number(i.value) - 1); actualizarTotal(); });
   $("#mas").addEventListener("click", () => {
     const i = $("#ventaCantidad"); const p = productoElegido();
@@ -610,35 +1337,220 @@
     const p = productoElegido();
     if (!p) return;
     try {
-      await api("/ventas", "POST", { id_producto: p.id, cantidad: Number($("#ventaCantidad").value) });
+      await api("/ventas", "POST", {
+        id_producto: p.id,
+        cantidad: Number($("#ventaCantidad").value),
+        precio: precioUnit,
+      });
       aviso("Venta registrada");
       $("#ventaCantidad").value = 1;
-      cargar();
+      cargar(); // al recargar, el precio vuelve al de lista
     } catch (err) { aviso(err.message, true); }
   });
  
+  /* ====== Venta de producto único ====== */
+  $("#btnUnico").addEventListener("click", () => {
+    $("#formUnico").reset();
+    $("#uGanancia").textContent = "";
+    errorEn("#uError", "");
+    $("#dlgUnico").showModal();
+  });
+  function gananciaUnico() {
+    const costo = $("#uCosto").value, precio = $("#uPrecio").value;
+    $("#uGanancia").textContent = (costo === "" || precio === "") ? "" : "Ganancia: " + cop.format(Number(precio) - Number(costo));
+  }
+  $("#uCosto").addEventListener("input", gananciaUnico);
+  $("#uPrecio").addEventListener("input", gananciaUnico);
+  $("#formUnico").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const boton = $("#btnGuardarUnico");
+    boton.disabled = true;
+    errorEn("#uError", "");
+    try {
+      await api("/ventas/rapida", "POST", {
+        nombre: $("#uNombre").value.trim(),
+        categoria: $("#uCategoria").value.trim(),
+        compra: Number($("#uCosto").value),
+        precio: Number($("#uPrecio").value),
+      });
+    } catch (err) {
+      errorEn("#uError", err.message);
+      boton.disabled = false;
+      return;
+    }
+    boton.disabled = false;
+    $("#dlgUnico").close();
+    aviso("Venta registrada");
+    cargar();
+  });
+
   /* ====== Resumen ====== */
+  let periodo = "hoy";
+  const diaTexto = (fecha) => fecha.toLocaleDateString("sv-SE"); // 2026-10-12
+
+  function enPeriodo(v) {
+    const hoyTexto = hoy();
+    if (periodo === "hoy") return v.fecha === hoyTexto;
+    if (periodo === "mes") return v.fecha.slice(0, 7) === hoyTexto.slice(0, 7);
+    if (periodo === "semana") {
+      const desde = new Date(); desde.setDate(desde.getDate() - 6);
+      return v.fecha >= diaTexto(desde) && v.fecha <= hoyTexto;
+    }
+    return true; // "todo"
+  }
+
+  document.querySelectorAll(".chip[data-periodo]").forEach((c) => c.addEventListener("click", () => {
+    periodo = c.dataset.periodo;
+    document.querySelectorAll(".chip[data-periodo]").forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+    pintarResumen();
+  }));
+
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  const nombreMes = (m) => MESES[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4); // "2026-11" -> "noviembre 2026"
+
+  /* Ganancia que ya entró: ventas de contado el día de la venta, más la parte de cada crédito
+     que se va cobrando, en la fecha de cada abono (el servidor la calcula) */
+  function gananciaDe(filtro) {
+    const contado = ventas.filter((v) => !v.id_credito && filtro(v));
+    const cobrada = creditos.flatMap((c) => c.ganancias_cobradas).filter(filtro);
+    return suma(contado, "ganancia") + suma(cobrada, "monto");
+  }
+  /* Cobrado = ventas de contado + abonos recibidos (cada abono cuenta el día en que se recibió) */
+  function cobradoDe(filtro) {
+    return suma(ventas.filter((v) => !v.id_credito && filtro(v)), "total")
+         + suma(creditos.flatMap((c) => c.abonos).filter(filtro), "monto");
+  }
+  const delMesDe = (mes) => (x) => x.fecha.slice(0, 7) === mes;
+  const MES_INICIAL = "2026-11"; // hasta este mes el invertido cuenta solo las compras; desde el siguiente arrastra lo que quedó
+  const mayuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+  /* Total invertido de un mes: las compras del mes y, desde el mes siguiente a MES_INICIAL,
+     lo que había en stock al empezar el mes (valorado al costo actual de cada producto) */
+  function invertidoDe(mes) {
+    const comprado = suma(compras.filter(delMesDe(mes)), "valor");
+    if (mes <= MES_INICIAL) return comprado;
+    let inicial = 0;
+    for (const p of productos) {
+      const entraron = compras.filter((c) => c.id_producto === p.id && c.fecha.slice(0, 7) >= mes)
+        .reduce((s, c) => s + c.cantidad, 0);
+      const salieron = ventas.filter((v) => v.id_producto === p.id && v.fecha.slice(0, 7) >= mes)
+        .reduce((s, v) => s + v.cantidad, 0);
+      inicial += Math.max(0, p.stock_actual - entraron + salieron) * p.compra;
+    }
+    return comprado + inicial;
+  }
+
+  /* Historial: un bloque por mes con todas sus ventas */
+  function pintarMeses() {
+    const meses = new Set([hoy().slice(0, 7)]);
+    for (const x of [...ventas, ...compras, ...creditos.flatMap((c) => c.abonos)]) {
+      if (x.fecha) meses.add(x.fecha.slice(0, 7));
+    }
+    $("#listaMeses").innerHTML = [...meses].sort().reverse().map((mes) => {
+      const delMes = delMesDe(mes);
+      const susVentas = ventas.filter(delMes).reverse();
+      const filas = susVentas.length === 0
+        ? '<p class="empty" style="padding:8px">No hubo ventas.</p>'
+        : susVentas.map((v) => `
+          <div class="sale">
+            <div><strong>${esc(v.producto)}</strong><br><small class="muted">${esc(fechaCorta(v.fecha))}, ${v.cantidad} und.</small></div>
+            <div><strong>${cop.format(v.total)}</strong><br>${v.id_credito ? '<small class="rojo">A crédito</small>' : `<small class="muted">Ganancia ${cop.format(v.ganancia)}</small>`}</div>
+          </div>`).join("");
+      return `
+      <details class="card mes">
+        <summary>
+          <strong>${esc(mayuscula(nombreMes(mes)))}</strong>
+          <span>Vendido ${cop.format(suma(susVentas, "total"))}<br><span class="good">Ganancia ${cop.format(gananciaDe(delMes))}</span></span>
+        </summary>
+        <div class="mes-det">
+          <div class="stats">
+            <div class="stat"><span>Total invertido</span><strong>${cop.format(invertidoDe(mes))}</strong></div>
+            <div class="stat"><span>Cobrado</span><strong>${cop.format(cobradoDe(delMes))}</strong></div>
+          </div>
+          ${filas}
+        </div>
+      </details>`;
+    }).join("");
+  }
+
   function pintarResumen() {
-    const deHoy = ventas.filter((v) => v.fecha === hoy());
-    $("#hoyVendido").textContent = cop.format(suma(deHoy, "total"));
-    $("#hoyGanancia").textContent = cop.format(suma(deHoy, "ganancia"));
-    $("#hoyCantidad").textContent = deHoy.length;
- 
-    $("#totInvertido").textContent = cop.format(suma(productos, "total_invertido"));
-    $("#totVendido").textContent = cop.format(suma(ventas, "total"));
-    $("#totGanancia").textContent = cop.format(suma(ventas, "ganancia"));
+    /* "Historial" muestra solo los meses; los otros botones muestran el resumen normal */
+    for (const el of $("#vista-resumen").children) {
+      if (el.classList.contains("chips")) continue;
+      el.hidden = periodo === "meses" ? el.id !== "listaMeses" : el.id === "listaMeses";
+    }
+    const delPeriodo = ventas.filter(enPeriodo);
+    $("#perVendido").textContent = cop.format(suma(delPeriodo, "total"));
+    $("#perGanancia").textContent = cop.format(gananciaDe(enPeriodo));
+    $("#perCantidad").textContent = delPeriodo.length;
+    $("#perUnidades").textContent = suma(delPeriodo, "cantidad");
+    $("#perCobrado").textContent = cop.format(cobradoDe(enPeriodo));
+
+    /* Acumulado: cuenta solo el mes actual, así el día 1 de cada mes arranca en cero */
+    const mesActual = hoy().slice(0, 7);
+    const delMes = delMesDe(mesActual);
+    $("#tituloAcumulado").textContent = "Acumulado de " + nombreMes(mesActual);
+    $("#totInvertido").textContent = cop.format(invertidoDe(mesActual));
+    $("#totVendido").textContent = cop.format(suma(ventas.filter(delMes), "total"));
+    $("#totGanancia").textContent = cop.format(gananciaDe(delMes));
     $("#totStock").textContent = cop.format(productos.reduce((s, p) => s + p.compra * p.stock_actual, 0));
- 
-    const recientes = ventas.slice(-15).reverse();
+    $("#totCobrado").textContent = cop.format(cobradoDe(delMes));
+    $("#totPorCobrar").textContent = cop.format(suma(creditos.filter((c) => !c.esta_pagado), "saldo"));
+
+    pintarMeses();
+
+    const recientes = delPeriodo.slice(-20).reverse();
     $("#listaVentas").innerHTML = recientes.length === 0
-      ? '<p class="empty">Todavía no hay ventas registradas.</p>'
+      ? '<p class="empty">No hay ventas en este periodo.</p>'
       : recientes.map((v) => `
         <div class="sale">
-          <div><strong>${esc(v.producto)}</strong><br><small class="muted">${esc(v.fecha)}, ${v.cantidad} und.</small></div>
+          <div><strong>${esc(v.producto)}</strong><br><small class="muted">${esc(v.fecha)}, ${v.cantidad} und.</small><br>
+            ${v.id_credito
+              ? '<small class="rojo">A crédito (se anula desde Créditos)</small>'
+              : `<button class="anular" data-anular="${v.id_venta}">Anular</button>`}</div>
           <div><strong>${cop.format(v.total)}</strong><br><small class="muted">Ganancia ${cop.format(v.ganancia)}</small></div>
         </div>`).join("");
   }
- 
+
+  
+/* Descargar el Excel (el servidor lo arma con todas las ventas y productos) */
+  $("#btnExportar").addEventListener("click", async () => {
+    const boton = $("#btnExportar");
+    boton.disabled = true;
+    try {
+      const resp = await fetch("/exportar");
+      if (resp.status === 401) { location.href = "/login"; throw new Error("Sesión vencida"); }
+      if (!resp.ok) {
+        let datos = {};
+        try { datos = await resp.json(); } catch (e) { /* sin JSON */ }
+        throw new Error(datos.mensaje || "No se pudo generar el Excel");
+      }
+      const archivo = URL.createObjectURL(await resp.blob());
+      const enlace = document.createElement("a");
+      enlace.href = archivo;
+      enlace.download = "SmallPhone_" + hoy() + ".xlsx";
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(archivo), 10000);
+      aviso("Excel descargado");
+    } catch (err) { aviso(err.message, true); }
+    boton.disabled = false;
+  });
+
+  /* Anular una venta: la borra y devuelve las unidades al stock */
+  $("#listaVentas").addEventListener("click", async (e) => {
+    const boton = e.target.closest("[data-anular]");
+    if (!boton) return;
+    const v = ventas.find((x) => x.id_venta === Number(boton.dataset.anular));
+    if (!v) return;
+    const existe = productos.some((p) => p.id === v.id_producto);
+    const nota = existe ? "Las unidades vuelven al stock." : "El producto ya no existe, no hay stock que devolver.";
+    if (!confirm(`¿Anular la venta de ${v.producto} (${v.cantidad} und., ${cop.format(v.total)})? ${nota}`)) return;
+    try { await api("/ventas/" + v.id_venta, "DELETE"); aviso("Venta anulada"); cargar(); }
+    catch (err) { aviso(err.message, true); }
+  });
+
   mostrar("vender");
   cargar();
 </script>

@@ -1,4 +1,5 @@
-venv/
-__pycache__/
-inventario.db
-static/fotos/
+respaldos/
+*.bak
+copia_antes_de_*/
+aplicar_cambios.py
+prueba_creditos.py

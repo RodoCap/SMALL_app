@@ -1,13 +1,20 @@
 import io
 import os
+<<<<<<< HEAD
 import unicodedata
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 import socket
 import sqlite3
 import traceback
 from werkzeug.exceptions import HTTPException
 from datetime import date
 from flask import Flask, request, jsonify, send_from_directory, send_file
+<<<<<<< HEAD
 from models import Producto, Inventario, hoy_colombia
+=======
+from models import Producto, Inventario
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 import database
 import hmac, time
 from datetime import date, timedelta
@@ -53,10 +60,13 @@ database.crear_tablas_creditos()
 inventario.productos = database.obtener_productos()
 inventario.ventas = database.obtener_ventas()
 inventario.creditos = database.obtener_creditos(inventario.ventas)
+<<<<<<< HEAD
 database.crear_tablas_compras()
 inventario.compras = database.obtener_compras()
 inventario.meses_contados = database.obtener_conteos()
 database.crear_tabla_iconos()
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 
 
 # ---------- Ayudas ----------
@@ -125,10 +135,13 @@ PAGINA_LOGIN = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF">
 <title>SmallPhone · Entrar</title>
+<<<<<<< HEAD
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/static/icons/favicon-32.png">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 <style>
   :root { --ink:#3A1F1B; --muted:#7A6560; --paper:#FAF5EE; --card:#FFFDF9; --line:#E7DCCF;
           --accent:#C93D30; --brand:#E0352A; --danger:#A12A20; }
@@ -177,8 +190,12 @@ def salir():
 
 @app.before_request
 def exigir_login():
+<<<<<<< HEAD
     if (not CLAVE or request.endpoint in ("login", "favicon", "manifest") or session.get("ok")\
             or request.path.startswith("/static/icons/")):  # el logo se ve incluso sin entrar
+=======
+    if not CLAVE or request.endpoint == "login" or session.get("ok"):
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
         return
     if request.path == "/":
         return redirect("/login")
@@ -198,6 +215,7 @@ def error_inesperado(e):
     traceback.print_exc()
     return error(f"Error interno: {type(e).__name__}: {e}", 500)
 
+<<<<<<< HEAD
 
 @app.route("/favicon.ico")
 def favicon():
@@ -207,6 +225,8 @@ def favicon():
 def manifest():
     return send_from_directory("static", "manifest.json", mimetype="application/manifest+json")
 
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 
 # ---------- Página ----------
 @app.route("/")
@@ -259,7 +279,11 @@ def editar_producto(id_producto):
             categoria=unificar_categoria(datos["categoria"]),
             compra=datos["compra"],
             venta=datos["venta"],
+<<<<<<< HEAD
             cantidad_comprada=datos.get("cantidad_comprada"),  # opcional: corrige el total comprado
+=======
+            cantidad_comprada=datos.get("cantidad_comprada")  # opcional: corrige el total comprado
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
         )
     except KeyError as falta:
         return error(f"Falta el dato {falta}", 400)
@@ -280,7 +304,10 @@ def reponer_producto(id_producto):
         return error("Producto no encontrado", 404)
     datos = request.get_json(silent=True) or {}
     try:
+<<<<<<< HEAD
         costo_compra = datos.get("costo") if datos.get("costo") is not None else producto.compra
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
         producto.reponer(datos["cantidad"], datos.get("costo"))
     except KeyError:
         return error("Falta la cantidad", 400)
@@ -345,7 +372,11 @@ def crear_venta():
         resultado = inventario.registrar_venta(
             id_producto=datos["id_producto"],
             cantidad=datos["cantidad"],
+<<<<<<< HEAD
             precio=datos.get("precio"),  # opcional: si no llega, usa el precio de lista
+=======
+            precio=datos.get("precio")  # opcional: si no llega, usa el precio de lista
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
         )
     except KeyError as falta:
         return error(f"Falta el dato {falta}", 400)
@@ -367,6 +398,7 @@ def crear_venta():
     return jsonify({"mensaje": "Venta registrada"}), 201
 
 
+<<<<<<< HEAD
 @app.route("/ventas/rapida", methods=["POST"])
 def crear_venta_rapida():
     # Producto único: crea el producto (1 unidad) y registra su venta en un solo paso.
@@ -420,6 +452,8 @@ def crear_venta_rapida():
     return jsonify({"mensaje": "Venta registrada", "id_producto": nuevo_id}), 201
 
 
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 @app.route("/ventas/<int:id_venta>", methods=["DELETE"])
 def anular_venta(id_venta):
     venta = inventario.buscar_venta(id_venta)
@@ -449,11 +483,14 @@ def obtener_creditos():
             "saldo": c.saldo,
             "esta_pagado": c.esta_pagado,
             "vencido": c.vencido,
+<<<<<<< HEAD
             "ganancia_total": c.ganancia_total,
             "ganancias_cobradas": [
                 {"fecha": f, "monto": m}
                 for f, m in c.ganancias_cobradas
             ],
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
             "productos": [
                 {"producto": v.producto, "cantidad": v.cantidad_vendida,
                  "precio_unitario": v.precio_unitario, "total": v.total}
@@ -595,6 +632,7 @@ def obtener_resumen():
     })
 
 
+<<<<<<< HEAD
 # ---------- Compras del mes e inventario ----------
 @app.route("/contabilidad", methods=["GET"])
 def obtener_contabilidad():
@@ -661,6 +699,19 @@ def ip_local():
     finally:
         s.close()
 
+=======
+def ip_local():
+    # La dirección de tu PC en el WiFi, para abrir la página desde el celular
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 
 if __name__ == "__main__":
     # debug=False: con host 0.0.0.0 el modo debug quedaría abierto a toda tu red WiFi.

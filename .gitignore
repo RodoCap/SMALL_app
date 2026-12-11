@@ -1,3 +1,6 @@
+inventario.db
+__pycache__/
+static/fotos/
 respaldos/
 *.bak
 copia_antes_de_*/

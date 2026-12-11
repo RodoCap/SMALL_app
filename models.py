@@ -17,6 +17,14 @@ def _es_entero(valor):
     return isinstance(valor, int) and not isinstance(valor, bool)
 
 
+def _es_numero(valor):
+    # int o float, pero no True/False (en Python bool también cuenta como int)
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+def _es_entero(valor):
+    return isinstance(valor, int) and not isinstance(valor, bool)
+
+
 class Producto:
     def __init__(self, nombre, compra, venta, cantidad_comprada, id_producto, categoria):
         if not _es_entero(id_producto) or id_producto < 1:
@@ -112,10 +120,13 @@ class Venta:
 
     @property
     def ganancia(self):
+<<<<<<< HEAD
         return self.ganancia_total
 
     @property
     def ganancia_total(self):
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
         return round((self.precio_unitario - self.costo_unitario) * self.cantidad_vendida, 2)
 
     @property
@@ -131,6 +142,7 @@ class Abono:
         self.monto = monto
 
 
+<<<<<<< HEAD
 class Compra:
     # Unidades que entraron al inventario (compra, reposición o corrección).
     # Con esto se calcula el total invertido de cada mes. Cantidad negativa = corrección hacia abajo.
@@ -146,6 +158,8 @@ class Compra:
         return round(self.cantidad * self.costo_unitario, 2)
 
 
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 class Credito:
     def __init__(self, cliente, fecha, fecha_proximo_pago=None, id_credito=None):
         self.id_credito = id_credito
@@ -172,6 +186,7 @@ class Credito:
         return self.saldo <= 0
 
     @property
+<<<<<<< HEAD
     def costo_total(self):
         return round(sum(v.costo_unitario * v.cantidad_vendida for v in self.ventas), 2)
 
@@ -221,6 +236,12 @@ class Credito:
         return (not self.esta_pagado
                 and self.fecha_proximo_pago is not None
                 and self.fecha_proximo_pago < hoy_colombia().isoformat())
+=======
+    def vencido(self):
+        return (not self.esta_pagado
+                and self.fecha_proximo_pago is not None
+                and self.fecha_proximo_pago < date.today().isoformat())
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 
 
 class Inventario:
@@ -228,8 +249,11 @@ class Inventario:
         self.productos = []
         self.ventas = []
         self.creditos = []
+<<<<<<< HEAD
         self.compras = []            # entradas de unidades (para el total invertido de cada mes)
         self.meses_contados = set()  # meses en los que ya se hizo el inventario
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 
     # ---------- Productos ----------
     def agregar_producto(self, producto):
@@ -265,6 +289,7 @@ class Inventario:
         return round(sum(v.total for v in self.ventas_de(id_producto)), 2)
 
     def ganancia_de(self, id_producto):
+<<<<<<< HEAD
         total = 0
         for v in self.ventas_de(id_producto):
             if v.id_credito is None:
@@ -276,6 +301,9 @@ class Inventario:
         return round(total, 2)
 
 
+=======
+        return round(sum(v.ganancia for v in self.ventas_de(id_producto)), 2)
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 
     def precio_promedio_de(self, id_producto):
         ventas = self.ventas_de(id_producto)
@@ -326,6 +354,7 @@ class Inventario:
         self.ventas.append(venta)
         return True
 
+<<<<<<< HEAD
     # ---------- Compras (entradas de unidades) y conteo ----------
     def registrar_compra(self, producto, cantidad, costo=None):
         # Anota cuántas unidades entraron y a qué costo (con la fecha de hoy)
@@ -364,6 +393,15 @@ class Inventario:
                 return credito
         return None
 
+=======
+    # ---------- Créditos ----------
+    def buscar_credito(self, id_credito):
+        for credito in self.creditos:
+            if credito.id_credito == id_credito:
+                return credito
+        return None
+
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
     def registrar_credito(self, cliente, items, abono_inicial=0, fecha_proximo_pago=None):
         # Valida TODO primero; solo si todo está bien cambia stock y listas
         cliente = cliente.strip() if isinstance(cliente, str) else ""
@@ -404,7 +442,11 @@ class Inventario:
         if abono_inicial > total:
             raise ValueError("El abono no puede ser mayor al total del crédito")
 
+<<<<<<< HEAD
         hoy = hoy_colombia().isoformat()
+=======
+        hoy = date.today().isoformat()
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
         credito = Credito(cliente, hoy, fecha_proximo_pago)
         for producto, cantidad, precio in lineas:
             producto.cantidad_vendida += cantidad
@@ -431,7 +473,11 @@ class Inventario:
             raise ValueError("El abono debe ser un número mayor a 0")
         if monto > credito.saldo:
             raise ValueError(f"El abono no puede ser mayor a lo que debe ({credito.saldo})")
+<<<<<<< HEAD
         abono = Abono(hoy_colombia().isoformat(), monto, id_credito=credito.id_credito)
+=======
+        abono = Abono(date.today().isoformat(), monto, id_credito=credito.id_credito)
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
         credito.abonos.append(abono)
         return abono
 

@@ -1,7 +1,11 @@
 import os
 import sqlite3
 from datetime import date
+<<<<<<< HEAD
 from models import Producto, Venta, Credito, Abono, Compra, hoy_colombia
+=======
+from models import Producto, Venta, Credito, Abono
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 
 # La base y los respaldos viven junto a este archivo, sin importar desde dónde
 # se ejecute el programa (así nunca se crea una base vacía por error)
@@ -187,7 +191,11 @@ def obtener_ventas():
             costo_unitario=fila["costo_unitario"],
             id_producto=fila["id_producto"],
             id_venta=fila["id_venta"],
+<<<<<<< HEAD
             id_credito=fila["id_credito"],
+=======
+            id_credito=fila["id_credito"]
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
         )
         ventas.append(v)
     return ventas
@@ -302,6 +310,7 @@ def anular_credito(credito):
     finally:
         conexion.close()
 
+<<<<<<< HEAD
 # ---------- Compras (entradas de unidades) y conteos de inventario ----------
 def crear_tablas_compras():
     conexion = conectar()
@@ -396,6 +405,8 @@ def guardar_icono(clave, icono):
     finally:
         conexion.close()
 
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 # ---------- Respaldo ----------
 def hacer_respaldo(guardar_ultimos=14):
     # Copia la base a respaldos/inventario_AAAA-MM-DD.db y conserva solo las más recientes

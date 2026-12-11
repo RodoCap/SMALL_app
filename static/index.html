@@ -352,6 +352,21 @@
     </div>
     <div id="listaCreditos" class="lista-cred"></div>
   </section>
+
+  <!-- ===== CRÉDITOS ===== -->
+  <section id="vista-creditos" hidden>
+    <div class="card stats" style="margin-bottom:14px">
+      <div class="stat"><span>Por cobrar</span><strong class="rojo" id="credPorCobrar">$ 0</strong></div>
+      <div class="stat"><span>Clientes que deben</span><strong id="credClientes">0</strong></div>
+    </div>
+    <button class="btn btn-primary" id="btnNuevoCredito" style="width:100%;margin-bottom:14px">Nuevo crédito</button>
+    <div class="chips" role="group" aria-label="Filtrar créditos">
+      <button class="chip" data-cfiltro="pendientes" aria-pressed="true">Deben</button>
+      <button class="chip" data-cfiltro="pagados" aria-pressed="false">Paz y salvo</button>
+      <button class="chip" data-cfiltro="todos" aria-pressed="false">Todos</button>
+    </div>
+    <div id="listaCreditos" class="lista-cred"></div>
+  </section>
  
   <!-- ===== VENDER ===== -->
   <section id="vista-vender">
@@ -374,7 +389,11 @@
           <input id="ventaTotal" type="text" inputmode="numeric" autocomplete="off" aria-label="Total de la venta">
         </div>
         <div class="unidad" id="ventaPrecioHint"></div>
+<<<<<<< HEAD
         <div class="gain" id="ventaGanancia"></div>
+=======
+        <div class="unidad gain" id="ventaGanancia"></div>
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
       </div>
       <button class="btn btn-primary" id="btnVender" type="submit">Registrar venta</button>
     </form>
@@ -390,7 +409,10 @@
       <button class="chip" data-periodo="semana" aria-pressed="false">7 días</button>
       <button class="chip" data-periodo="mes" aria-pressed="false">Este mes</button>
       <button class="chip" data-periodo="todo" aria-pressed="false">Todo</button>
+<<<<<<< HEAD
       <button class="chip" data-periodo="meses" aria-pressed="false">Historial</button>
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
     </div>
     <div class="card stats">
       <div class="stat"><span>Vendido</span><strong id="perVendido">$ 0</strong></div>
@@ -409,9 +431,14 @@
       <div class="stat"><span>Total cobrado</span><strong class="good" id="totCobrado">$ 0</strong></div>
       <div class="stat"><span>Por cobrar (créditos)</span><strong class="rojo" id="totPorCobrar">$ 0</strong></div>
     </div>
+<<<<<<< HEAD
     <p class="hint" style="margin:8px 4px 0">Vendido cuenta la venta el día que se hace. Ganancia cuenta solo lo ya cobrado: las ventas de contado y la parte de cada crédito que se va pagando. Cobrado es la plata que de verdad entró. El acumulado arranca en cero cada mes; desde diciembre el total invertido arrastra lo que te quedó en stock.</p>
 
     <div id="listaMeses" class="stack"></div>
+=======
+    <p class="hint" style="margin:8px 4px 0">Vendido y Ganancia cuentan la venta el día que se hace, sea de contado o a crédito. Cobrado es la plata que de verdad entró: ventas de contado más abonos.</p>
+ 
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
     <h2>Ventas del periodo <span class="muted" style="font-weight:400">(las últimas 20)</span></h2>
     <div class="card" id="listaVentas"></div>
 
@@ -547,7 +574,11 @@
   <form id="formNuevoCredito">
     <h2>Nuevo crédito</h2>
     <label>Nombre del cliente <input id="ncCliente" required autocomplete="off"></label>
+<<<<<<< HEAD
         <h3 class="sub-titulo">Productos que se lleva</h3>
+=======
+    <h3 class="sub-titulo">Productos que se lleva</h3>
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
     <div class="stack" id="ncFilas"></div>
     <button type="button" class="btn btn-small" id="ncAgregar">Agregar otro producto</button>
     <div class="total">
@@ -600,16 +631,23 @@
   let productos = [];
   let ventas = [];
   let creditos = [];
+<<<<<<< HEAD
   let compras = [];            // entradas de unidades (para el invertido de cada mes)
   let mesesContados = [];      // meses en los que ya hiciste el inventario
   let categoriaActiva = null;  // null = todas las categorías
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
   let editandoId = null;
   let reponiendoId = null;
   let detalleId = null;
   let creditoId = null;            // crédito que está abierto en su ventana
   let filtroCreditos = "pendientes";
   let precioUnit = 0; // precio por unidad de la venta en curso (empieza en el de lista)
+<<<<<<< HEAD
     const montoFmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
+=======
+  const montoFmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
  
   /* Habla con el servidor Flask. Si el servidor responde con error, lanza ese mensaje.
      Si la sesión venció (401), te manda a la pantalla de clave. */
@@ -661,10 +699,13 @@
     catch (e) { ventas = []; aviso("No se pudieron cargar las ventas: " + e.message, true); }
     try { creditos = await api("/creditos"); }
     catch (e) { creditos = []; aviso("No se pudieron cargar los créditos: " + e.message, true); }
+<<<<<<< HEAD
     try { const c = await api("/contabilidad"); compras = c.compras; mesesContados = c.meses_contados; }
     catch (e) { compras = []; mesesContados = []; aviso("No se pudieron cargar las compras: " + e.message, true); }
     try { iconosElegidos = await api("/categorias/iconos"); }
     catch (e) { iconosElegidos = {}; }
+=======
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
     pintarInventario();
     pintarVender();
     pintarCreditos();
@@ -1310,7 +1351,11 @@ $("#filtroCategoria").addEventListener("click", (e) => {
     const texto = $("#ventaTotal").value;
     const total = Number(texto.replace(/\D/g, "")) || 0;
     const ganTotal = texto === "" ? 0 : total - p.compra * cant;
+<<<<<<< HEAD
     $("#ventaGanancia").textContent = texto === "" ? "" : "Ganancia: " + cop.format(ganTotal);
+=======
+    $("#ventaGanancia").textContent = "Ganancia: " + cop.format(ganTotal);
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
     $("#ventaCantidad").max = p.stock_actual;
     const distinto = Math.abs(precioUnit - p.venta) > 0.005;
     $("#ventaPrecioHint").textContent = "Precio por unidad: " + cop.format(precioUnit) + (distinto ? " (lista: " + cop.format(p.venta) + ")" : "");
@@ -1405,6 +1450,7 @@ $("#filtroCategoria").addEventListener("click", (e) => {
     pintarResumen();
   }));
 
+<<<<<<< HEAD
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   const nombreMes = (m) => MESES[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4); // "2026-11" -> "noviembre 2026"
 
@@ -1498,6 +1544,26 @@ $("#filtroCategoria").addEventListener("click", (e) => {
     $("#totPorCobrar").textContent = cop.format(suma(creditos.filter((c) => !c.esta_pagado), "saldo"));
 
     pintarMeses();
+=======
+  function pintarResumen() {
+    const delPeriodo = ventas.filter(enPeriodo);
+    $("#perVendido").textContent = cop.format(suma(delPeriodo, "total"));
+    $("#perGanancia").textContent = cop.format(suma(delPeriodo, "ganancia"));
+    $("#perCantidad").textContent = delPeriodo.length;
+    $("#perUnidades").textContent = suma(delPeriodo, "cantidad");
+
+    $("#totInvertido").textContent = cop.format(suma(productos, "total_invertido"));
+    $("#totVendido").textContent = cop.format(suma(ventas, "total"));
+    $("#totGanancia").textContent = cop.format(suma(ventas, "ganancia"));
+    $("#totStock").textContent = cop.format(productos.reduce((s, p) => s + p.compra * p.stock_actual, 0));
+    $("#totPorCobrar").textContent = cop.format(suma(creditos.filter((c) => !c.esta_pagado), "saldo"));
+
+    /* Cobrado = ventas de contado + abonos recibidos (cada abono cuenta el día en que se recibió) */
+    const abonos = creditos.flatMap((c) => c.abonos);
+    const deContado = (lista) => lista.filter((v) => !v.id_credito);
+    $("#perCobrado").textContent = cop.format(suma(deContado(delPeriodo), "total") + suma(abonos.filter(enPeriodo), "monto"));
+    $("#totCobrado").textContent = cop.format(suma(deContado(ventas), "total") + suma(abonos, "monto"));
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
 
     const recientes = delPeriodo.slice(-20).reverse();
     $("#listaVentas").innerHTML = recientes.length === 0
@@ -1512,8 +1578,12 @@ $("#filtroCategoria").addEventListener("click", (e) => {
         </div>`).join("");
   }
 
+<<<<<<< HEAD
   
 /* Descargar el Excel (el servidor lo arma con todas las ventas y productos) */
+=======
+  /* Descargar el Excel (el servidor lo arma con todas las ventas y productos) */
+>>>>>>> dbe9758ccb8f71518ba8ded497cb0c14941f0793
   $("#btnExportar").addEventListener("click", async () => {
     const boton = $("#btnExportar");
     boton.disabled = true;
